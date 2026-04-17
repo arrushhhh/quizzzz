@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Dev Quiz — Unity Mastery Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --panel: #0a1020;
+    --panel2: #0e1630;
+    --accent: #00f5ff;
+    --accent2: #ff2d78;
+    --accent3: #7b2fff;
+    --gold: #ffd700;
+    --text: #c8d8f0;
+    --text-dim: #5a7090;
+    --correct: #00e676;
+    --wrong: #ff1744;
+    --border: rgba(0,245,255,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.04) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(123,47,255,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(0,245,255,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 60% 80%, rgba(255,45,120,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== INTRO SCREEN ===== */
+  #intro-screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100;
+    background: var(--bg);
+    transition: opacity 0.8s ease;
+  }
+
+  #intro-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .intro-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2rem, 6vw, 5rem);
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--accent), var(--accent3), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(0,245,255,0.5));
+    animation: pulse-glow 2s ease-in-out infinite alternate;
+    margin-bottom: 0.5rem;
+  }
+
+  @keyframes pulse-glow {
+    from { filter: drop-shadow(0 0 20px rgba(0,245,255,0.4)); }
+    to   { filter: drop-shadow(0 0 50px rgba(0,245,255,0.8)) drop-shadow(0 0 80px rgba(123,47,255,0.4)); }
+  }
+
+  .intro-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(0.8rem, 2vw, 1.1rem);
+    color: var(--accent);
+    letter-spacing: 0.25em;
+    margin-bottom: 3rem;
+    opacity: 0.8;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+    width: min(600px, 90vw);
+  }
+
+  .stat-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-box::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .stat-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .start-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    padding: 1.1rem 3.5rem;
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+  }
+
+  .start-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+
+  .start-btn:hover::before { transform: scaleX(1); }
+  .start-btn:hover { color: var(--bg); box-shadow: 0 0 40px rgba(0,245,255,0.5); }
+
+  /* ===== QUIZ CONTAINER ===== */
+  #quiz-app {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    display: none;
+  }
+
+  /* Top HUD */
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    padding: 1rem 1.5rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    flex-wrap: wrap;
+  }
+
+  .hud-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  .hud-item {
+    text-align: center;
+  }
+
+  .hud-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    display: block;
+    line-height: 1;
+  }
+
+  .hud-lbl {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin-bottom: 2rem;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--panel2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    border-radius: 3px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  /* Category badge */
+  .category-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    padding: 0.3rem 0.9rem;
+    border-radius: 50px;
+    background: rgba(123,47,255,0.15);
+    border: 1px solid rgba(123,47,255,0.4);
+    color: #b07fff;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+
+  /* Question card */
+  .question-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    animation: card-in 0.4s ease;
+  }
+
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent), var(--accent2));
+  }
+
+  .q-number {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    margin-bottom: 1rem;
+  }
+
+  .q-text {
+    font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+    font-weight: 600;
+    line-height: 1.6;
+    color: #e8f0ff;
+    margin-bottom: 2rem;
+  }
+
+  /* Options */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .opt-btn {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.4rem;
+    background: var(--panel2);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: left;
+    width: 100%;
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .opt-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: rgba(0,245,255,0.05);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+
+  .opt-btn:not(:disabled):hover {
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(0,245,255,0.15);
+  }
+
+  .opt-btn:not(:disabled):hover::before { transform: scaleX(1); }
+
+  .opt-letter {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    width: 32px; height: 32px;
+    min-width: 32px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .opt-btn.correct {
+    border-color: var(--correct);
+    background: rgba(0,230,118,0.1);
+    color: #fff;
+  }
+
+  .opt-btn.correct .opt-letter {
+    background: var(--correct);
+    border-color: var(--correct);
+    color: var(--bg);
+  }
+
+  .opt-btn.wrong {
+    border-color: var(--wrong);
+    background: rgba(255,23,68,0.1);
+    color: #fff;
+  }
+
+  .opt-btn.wrong .opt-letter {
+    background: var(--wrong);
+    border-color: var(--wrong);
+    color: #fff;
+  }
+
+  .opt-btn.reveal {
+    border-color: var(--correct);
+    background: rgba(0,230,118,0.06);
+  }
+
+  .opt-btn:disabled { cursor: default; }
+
+  /* Feedback */
+  .feedback-box {
+    padding: 1rem 1.5rem;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    display: none;
+    gap: 0.6rem;
+    align-items: flex-start;
+    margin-top: 1.2rem;
+    animation: fade-in 0.3s ease;
+    line-height: 1.5;
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-box.correct-fb {
+    background: rgba(0,230,118,0.1);
+    border: 1px solid rgba(0,230,118,0.3);
+    color: #a0f5cc;
+    display: flex;
+  }
+
+  .feedback-box.wrong-fb {
+    background: rgba(255,23,68,0.1);
+    border: 1px solid rgba(255,23,68,0.3);
+    color: #ffa0b0;
+    display: flex;
+  }
+
+  /* Next button */
+  .next-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 0.9rem 2.5rem;
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    border: none;
+    color: var(--bg);
+    cursor: pointer;
+    border-radius: 8px;
+    margin-top: 1.5rem;
+    display: none;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    box-shadow: 0 4px 20px rgba(0,245,255,0.25);
+  }
+
+  .next-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,245,255,0.4);
+  }
+
+  .next-btn.visible { display: inline-block; }
+
+  /* ===== RESULTS SCREEN ===== */
+  #results-screen {
+    position: relative; z-index: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem;
+    display: none;
+    text-align: center;
+    animation: card-in 0.6s ease;
+  }
+
+  .result-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.8rem, 5vw, 3.5rem);
+    font-weight: 900;
+    margin-bottom: 0.5rem;
+  }
+
+  .result-score-ring {
+    width: 180px; height: 180px;
+    margin: 2.5rem auto;
+    position: relative;
+  }
+
+  .result-score-ring svg { transform: rotate(-90deg); }
+
+  .ring-bg { fill: none; stroke: var(--panel2); stroke-width: 12; }
+
+  .ring-fill {
+    fill: none;
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 502;
+    stroke-dashoffset: 502;
+    transition: stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .ring-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .ring-pct {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .ring-label {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .result-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+
+  .breakdown-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .breakdown-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    display: block;
+  }
+
+  .breakdown-lbl {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .rank-box {
+    background: linear-gradient(135deg, rgba(123,47,255,0.2), rgba(0,245,255,0.1));
+    border: 1px solid rgba(0,245,255,0.3);
+    border-radius: 16px;
+    padding: 1.5rem 2rem;
+    margin: 1.5rem 0;
+  }
+
+  .rank-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .rank-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--gold), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .retry-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 1rem 3rem;
+    background: transparent;
+    border: 2px solid var(--accent2);
+    color: var(--accent2);
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    margin-top: 1rem;
+  }
+
+  .retry-btn:hover {
+    background: var(--accent2);
+    color: #fff;
+    box-shadow: 0 0 30px rgba(255,45,120,0.4);
+  }
+
+  /* Scanline overlay */
+  .scanlines {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 200;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px
+    );
+  }
+
+  /* Floating particles */
+  .particle {
+    position: fixed;
+    width: 4px; height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    animation: float-up linear infinite;
+  }
+
+  @keyframes float-up {
+    0% { opacity: 0; transform: translateY(0) scale(0); }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.2; }
+    100% { opacity: 0; transform: translateY(-100vh) scale(1); }
+  }
+
+  @media (max-width: 600px) {
+    .question-card { padding: 1.5rem; }
+    .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 0.8rem; }
+    .result-breakdown { grid-template-columns: repeat(3, 1fr); gap: 0.8rem; }
+    .breakdown-val { font-size: 1.5rem; }
+    .hud { gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<!-- Floating particles -->
+<script>
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `left:${Math.random()*100}vw; bottom:0; animation-duration:${8+Math.random()*15}s; animation-delay:${Math.random()*15}s; background:${['#00f5ff','#7b2fff','#ff2d78'][Math.floor(Math.random()*3)]}; opacity:0;`;
+    document.body.appendChild(p);
+  }
+</script>
+
+<!-- INTRO SCREEN -->
+<div id="intro-screen">
+  <div class="intro-title">UNITY<br>MASTERY CHALLENGE</div>
+  <div class="intro-sub">// GAME DEVELOPMENT EXAM PREP //</div>
+  <div class="stats-grid">
+    <div class="stat-box">
+      <span class="stat-val">68</span>
+      <span class="stat-label">Questions</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val">4</span>
+      <span class="stat-label">Options Each</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val">10</span>
+      <span class="stat-label">Topics</span>
+    </div>
+  </div>
+  <button class="start-btn" onclick="startQuiz()">▶ LAUNCH QUIZ</button>
+</div>
+
+<!-- QUIZ APP -->
+<div id="quiz-app">
+  <div class="hud">
+    <div class="hud-title">⬡ GAME DEV QUIZ</div>
+    <div class="hud-item">
+      <span class="hud-val" id="hud-q" style="color:var(--accent)">1</span>
+      <span class="hud-lbl">Question</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-val" id="hud-score" style="color:var(--correct)">0</span>
+      <span class="hud-lbl">Correct</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-val" id="hud-wrong" style="color:var(--wrong)">0</span>
+      <span class="hud-lbl">Wrong</span>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="prog-text">Question 1 of 40</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div id="category-badge" class="category-badge"></div>
+
+  <div class="question-card" id="question-card">
+    <div class="q-number" id="q-number">QUESTION 01 / 40</div>
+    <div class="q-text" id="q-text"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback-box" id="feedback"></div>
+  </div>
+
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">NEXT QUESTION →</button>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div id="results-screen">
+  <div class="result-title" id="result-title"></div>
+  <div style="color:var(--text-dim);margin-bottom:0.5rem;font-size:1.1rem;" id="result-sub"></div>
+
+  <div class="result-score-ring">
+    <svg viewBox="0 0 180 180" width="180" height="180">
+      <circle class="ring-bg" cx="90" cy="90" r="80"/>
+      <circle class="ring-fill" id="ring-fill" cx="90" cy="90" r="80"/>
+    </svg>
+    <div class="ring-text">
+      <span class="ring-pct" id="ring-pct">0%</span>
+      <span class="ring-label">Score</span>
+    </div>
+  </div>
+
+  <div class="result-breakdown">
+    <div class="breakdown-box">
+      <span class="breakdown-val" style="color:var(--correct)" id="res-correct">0</span>
+      <span class="breakdown-lbl">Correct</span>
+    </div>
+    <div class="breakdown-box">
+      <span class="breakdown-val" style="color:var(--wrong)" id="res-wrong">0</span>
+      <span class="breakdown-lbl">Wrong</span>
+    </div>
+    <div class="breakdown-box">
+      <span class="breakdown-val" style="color:var(--gold)" id="res-pct">0%</span>
+      <span class="breakdown-lbl">Accuracy</span>
+    </div>
+  </div>
+
+  <div class="rank-box">
+    <div class="rank-title">// YOUR DEVELOPER RANK //</div>
+    <div class="rank-name" id="rank-name">—</div>
+  </div>
+
+  <button class="retry-btn" onclick="restartQuiz()">↺ PLAY AGAIN</button>
+</div>
+
+<script>
+const questions = [
+  // ── TOPIC 1: Game Development Process ──
+  {
+    category: "Game Development Process",
+    q: "What is game development?",
+    opts: [
+      "The art of creating games involving design, development, and release, including mechanics, rewards, and level design",
+      "A process exclusively focused on writing code for video games",
+      "The marketing and distribution strategy for completed games",
+      "A method for converting board games into digital formats"
+    ],
+    ans: 0,
+    explain: "Game development is the art of creating games — covering concept generation, design, build, test, and release, while considering mechanics, rewards, player engagement, and level design."
+  },
+  {
+    category: "Game Development Process",
+    q: "How many main stages does the game development process break down into?",
+    opts: ["5 stages", "3 stages", "10 stages", "7 stages"],
+    ans: 3,
+    explain: "The game development process breaks down into 7 main stages: Planning, Pre-production, Production, Testing, Pre-launch, Launch, and Post-launch."
+  },
+  {
+    category: "Game Development Process",
+    q: "Which stage involves creating storyboards, prototypes, and deciding on art style and color palette?",
+    opts: ["Planning", "Production", "Pre-production", "Testing"],
+    ans: 2,
+    explain: "Pre-production is where you scope the work, create storyboards and prototypes, lock down mechanics, and settle on art style and color palette."
+  },
+  {
+    category: "Game Development Process",
+    q: "Which stage is described as the longest and most important in game development?",
+    opts: ["Testing", "Pre-production", "Post-launch", "Production"],
+    ans: 3,
+    explain: "Production is the longest and most important stage — this is where the lion's share of time and money is spent and the game truly starts to come to life."
+  },
+  {
+    category: "Game Development Process",
+    q: "What happens during the Testing stage?",
+    opts: [
+      "Trailers and demos are created to show to the public",
+      "Every aspect of the game is tested to find bugs, glitches, exploits, softlocks, and difficulty issues",
+      "Voice actors record scripts and sound designers create soundtracks",
+      "The game is submitted to platform stores for certification"
+    ],
+    ans: 1,
+    explain: "Testing involves hunting down bugs, glitches, exploits, softlocks, rendering issues, scripting errors, and checking the fun factor."
+  },
+  {
+    category: "Game Development Process",
+    q: "What is a 'Proof of Concept' most associated with in the game development lifecycle?",
+    opts: ["Testing stage", "Launch stage", "Post-launch stage", "Planning stage"],
+    ans: 3,
+    explain: "Proof of concept is associated with the Planning stage, where ideas are generated, genre, art style, and engine choices are made."
+  },
+  {
+    category: "Game Development Process",
+    q: "During which stage does marketing 'kick into gear' and trailers/demos may be released?",
+    opts: ["Production", "Post-launch", "Pre-launch", "Testing"],
+    ans: 2,
+    explain: "The pre-launch stage is when marketing kicks into gear, with trailers, demos, or Early Access releases to show the public."
+  },
+  {
+    category: "Game Development Process",
+    q: "What is the role of Project Leads during the Pre-production phase?",
+    opts: [
+      "Writing the game's script and creating character backstories",
+      "Coding the physics engine and game mechanics",
+      "Designing all in-game UI elements and menus",
+      "Balancing team demands, making final decisions, and keeping everyone on the same page"
+    ],
+    ans: 3,
+    explain: "Project leads act as the 'piggy in the middle' — balancing demands, making final decisions, removing hurdles, and keeping everyone aligned."
+  },
+
+  // ── TOPIC 2: Unity Interface & Setup ──
+  {
+    category: "Unity Interface & Setup",
+    q: "Unity was first announced and released in June 2005 at which event?",
+    opts: [
+      "Google I/O as a web development framework",
+      "Apple Worldwide Developers Conference as a Mac OS X game engine",
+      "Microsoft Build as a Windows game engine",
+      "GDC as a cross-platform mobile engine"
+    ],
+    ans: 1,
+    explain: "Unity was first announced at the Apple Worldwide Developers Conference in June 2005 as a Mac OS X game engine."
+  },
+  {
+    category: "Unity Interface & Setup",
+    q: "Which Unity window displays a hierarchical text representation of every object in the scene?",
+    opts: ["Project Window", "Inspector Window", "Game View", "Hierarchy Window"],
+    ans: 3,
+    explain: "The Hierarchy Window is a hierarchical text representation of every object in the scene and reveals how objects are attached to one another."
+  },
+  {
+    category: "Unity Interface & Setup",
+    q: "Which Unity window allows you to view and edit all the properties of the currently selected object?",
+    opts: ["Scene View", "Toolbar", "Inspector Window", "Hierarchy Window"],
+    ans: 2,
+    explain: "The Inspector Window allows you to view and edit all properties of the currently selected object. Its layout varies based on the object type."
+  },
+  {
+    category: "Unity Interface & Setup",
+    q: "Which part of the Unity interface cannot be rearranged?",
+    opts: ["Project Window", "Scene View", "Inspector Window", "Toolbar"],
+    ans: 3,
+    explain: "The Toolbar is the only part of the Unity interface that cannot be rearranged. It provides access to essential features, play controls, and layout menus."
+  },
+  {
+    category: "Unity Interface & Setup",
+    q: "What does the Project Window in Unity display?",
+    opts: [
+      "The hierarchy of all objects in the current scene",
+      "The properties of the currently selected object",
+      "The library of assets available to use in the project",
+      "The real-time rendered output of the main camera"
+    ],
+    ans: 2,
+    explain: "The Project Window displays your library of assets available to use in the project. Imported assets appear here."
+  },
+  {
+    category: "Unity Interface & Setup",
+    q: "When creating a new Unity project, what is the default project name?",
+    opts: ["Unity Project", "My Game", "New Unity Project", "Untitled"],
+    ans: 2,
+    explain: "When creating a new project, the project name defaults to 'New Unity Project', which can be changed at any time."
+  },
+
+  // ── TOPIC 3: GameObjects & Components ──
+  {
+    category: "GameObjects & Components",
+    q: "What does the Transform component determine for every GameObject?",
+    opts: [
+      "The visual color and texture of the object",
+      "The audio and sound properties of the object",
+      "The physics mass and drag values",
+      "The Position, Rotation, and Scale of each GameObject in the scene"
+    ],
+    ans: 3,
+    explain: "The Transform component determines Position, Rotation, and Scale of each GameObject. Every GameObject has a Transform."
+  },
+  {
+    category: "GameObjects & Components",
+    q: "How does Unity internally represent rotation for GameObjects?",
+    opts: [
+      "As Euler angles stored internally, shown as Quaternions in the Inspector",
+      "As Quaternions internally, displayed as Euler angles in the Inspector",
+      "As matrix transformations converted to degrees for display",
+      "As polar coordinates converted to Euler on export"
+    ],
+    ans: 1,
+    explain: "Unity uses Quaternions internally but displays Euler angles (X, Y, Z) in the Inspector for ease of editing. Quaternions consist of four numbers: x, y, z, and w."
+  },
+  {
+    category: "GameObjects & Components",
+    q: "What is a Static GameObject?",
+    opts: [
+      "A GameObject that has no Rigidbody attached",
+      "A GameObject that does not move at runtime",
+      "A GameObject that is invisible in the scene",
+      "A GameObject locked to the world origin at 0,0,0"
+    ],
+    ans: 1,
+    explain: "A static GameObject is one that does not move at runtime. Unity can precompute information about it to save on runtime calculations and improve performance."
+  },
+  {
+    category: "GameObjects & Components",
+    q: "What happens when you deactivate a parent GameObject in Unity?",
+    opts: [
+      "Only the parent is deactivated; child GameObjects remain active",
+      "The parent is deleted but children remain in the scene",
+      "All child GameObjects are also deactivated, overriding their activeSelf setting",
+      "Child GameObjects become independent root objects"
+    ],
+    ans: 2,
+    explain: "Deactivating a parent deactivates all its children, overriding the activeSelf setting on child GameObjects. Children return to their original state when the parent is reactivated."
+  },
+  {
+    category: "GameObjects & Components",
+    q: "What are the default dimensions of the Unity Cube primitive?",
+    opts: ["2 x 2 x 2 units", "0.5 x 0.5 x 0.5 units", "10 x 10 x 10 units", "1 x 1 x 1 units"],
+    ans: 3,
+    explain: "The default Cube primitive is a white cube with six sides, each 1 x 1 unit."
+  },
+  {
+    category: "GameObjects & Components",
+    q: "Which primitive is described as a cylinder with hemispherical caps and is useful as a character placeholder?",
+    opts: ["Sphere", "Cylinder", "Capsule", "Quad"],
+    ans: 2,
+    explain: "The Capsule primitive is a cylinder with hemispherical caps. Its physics make it more suited to character prototyping than a box."
+  },
+  {
+    category: "GameObjects & Components",
+    q: "What is a Gizmo in Unity?",
+    opts: [
+      "A physics component added to a Rigidbody",
+      "A graphic overlay associated with a GameObject displayed in the Scene View",
+      "A type of primitive object used for testing",
+      "A built-in script template for new GameObjects"
+    ],
+    ans: 1,
+    explain: "A Gizmo is a graphic overlay associated with a GameObject in a Scene, displayed in the Scene View. Its appearance changes based on the active tool."
+  },
+  {
+    category: "GameObjects & Components",
+    q: "A Rigidbody's 'Is Kinematic' property — what does enabling it do?",
+    opts: [
+      "Makes the object affected by gravity and physical forces",
+      "Automatically calculates collisions with all nearby objects",
+      "Prevents the physics engine from driving it; it can only be manipulated by its Transform",
+      "Doubles the object's mass for collision calculations"
+    ],
+    ans: 2,
+    explain: "When Is Kinematic is enabled, the object is not driven by the physics engine and can only be manipulated via its Transform component."
+  },
+
+  // ── TOPIC 4: Graphics — Lighting, Cameras, Materials ──
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Which type of Unity light emits light equally in all directions from a specific point in space?",
+    opts: ["Spot Light", "Directional Light", "Area Light", "Point Light"],
+    ans: 3,
+    explain: "A Point Light is located at a point in space and sends light out equally in all directions. Its intensity diminishes with distance following the inverse square law."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What is the 'inverse square law' in the context of Unity lighting?",
+    opts: [
+      "Light intensity doubles every time the distance doubles",
+      "Light intensity is inversely proportional to the square of the distance from the source",
+      "Shadow size is proportional to the square of the light intensity",
+      "Ambient light increases quadratically with scene size"
+    ],
+    ans: 1,
+    explain: "Light intensity is inversely proportional to the square of the distance from the source. This is known as the 'inverse square law', similar to real-world physics."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Which light type does NOT diminish in intensity with distance and is used to simulate sunlight?",
+    opts: ["Point Light", "Area Light", "Directional Light", "Spot Light"],
+    ans: 2,
+    explain: "Directional lights represent large, distant sources (like the sun or moon). They don't have an identifiable source position and the light does not diminish with distance."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What is 'penumbra' in the context of Spot Lights in Unity?",
+    opts: [
+      "The maximum range a spot light can illuminate",
+      "The fade at the edges of a spot light's cone that increases as the angle widens",
+      "The shadow cast by an object under a spotlight",
+      "The color temperature of the spotlight measured in Kelvin"
+    ],
+    ans: 1,
+    explain: "The penumbra is the fade at the edges of a spot light's cone. Widening the angle increases the cone size and thus the size of this fade."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What is the difference between Perspective and Orthographic camera modes in Unity?",
+    opts: [
+      "Perspective is for 2D games; Orthographic is for 3D games",
+      "Perspective simulates depth (objects far away look smaller); Orthographic has no depth effect (objects stay the same size)",
+      "Perspective uses ray tracing; Orthographic uses rasterization",
+      "Perspective renders at higher resolution; Orthographic is faster but lower quality"
+    ],
+    ans: 1,
+    explain: "Perspective mode simulates how the human eye sees depth — distant objects look smaller. Orthographic mode shows objects at the same size regardless of distance, ideal for 2D or top-down games."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What does 'Focal Length' control in Unity's Physical Camera mode?",
+    opts: [
+      "The brightness of the scene captured by the camera",
+      "The distance between the sensor and lens, determining the vertical field of view",
+      "The rendering resolution of the camera output",
+      "The maximum number of objects the camera can render per frame"
+    ],
+    ans: 1,
+    explain: "Focal Length is the distance between the sensor and the camera lens. It determines the vertical field of view. Smaller focal lengths = larger FOV, larger = smaller FOV."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What is a Material in Unity?",
+    opts: [
+      "A script that controls physics behavior of GameObjects",
+      "A type of collider that wraps around mesh geometry",
+      "An asset that controls how a 3D object appears by linking to a Shader and applying Textures",
+      "A Unity component that stores audio clip references"
+    ],
+    ans: 2,
+    explain: "A Material is an asset that controls how a 3D object appears. It links to a Shader and applies Textures, with properties like color, metallic, smoothness, and transparency."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What is a Shader in Unity?",
+    opts: [
+      "A bitmap image applied to the surface of a 3D model",
+      "A program that tells the GPU how to render an object and how light interacts with its surface",
+      "A type of Material that glows without requiring light sources",
+      "A component that bakes lighting into a scene at build time"
+    ],
+    ans: 1,
+    explain: "A Shader is a program containing mathematical calculations that tells the GPU how to render an object, including how light interacts with the surface."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What is UV mapping used for in Unity textures?",
+    opts: [
+      "Defining the friction and bounciness of a surface",
+      "Calculating the number of polygons in a mesh",
+      "Mapping a 2D texture image onto a 3D model's surface",
+      "Setting the emission intensity for emissive materials"
+    ],
+    ans: 2,
+    explain: "UV mapping is used to map a 2D texture image onto a 3D model. The texture is applied across the mesh surface using UV coordinates."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What is the purpose of a Normal Map texture?",
+    opts: [
+      "It defines the base color of a material",
+      "It simulates surface bumps and details without modifying the actual mesh geometry",
+      "It makes the object transparent in certain areas",
+      "It stores pre-baked shadow information for static objects"
+    ],
+    ans: 1,
+    explain: "A Normal Map simulates surface bumps and fine detail without adding extra polygons to the mesh — a performance-friendly way to add surface complexity."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What is Gate Fit in Unity's Physical Camera?",
+    opts: [
+      "A setting that controls the camera's maximum draw distance",
+      "A feature that automatically adjusts the camera's focal length to fit the scene",
+      "A property that determines what happens when the Game view and sensor have different aspect ratios",
+      "A culling method that removes objects outside the camera's field of view"
+    ],
+    ans: 2,
+    explain: "Gate Fit determines what happens when the resolution gate (Game view) and the film gate (sensor area) have different aspect ratios — options include cropping, overscanning, or stretching."
+  },
+
+  // ── TOPIC 5: Physics in Unity ──
+  {
+    category: "Physics in Unity",
+    q: "What is the primary purpose of adding a Rigidbody component to a GameObject?",
+    opts: [
+      "To define the visual appearance of the GameObject",
+      "To enable the GameObject to be affected by physics forces like gravity and collisions",
+      "To allow the GameObject to play audio clips",
+      "To assign a custom shader to the GameObject's mesh"
+    ],
+    ans: 1,
+    explain: "The Rigidbody component enables physical behaviour. With it attached, the object immediately responds to gravity, and if Colliders are added, it responds to collisions."
+  },
+  {
+    category: "Physics in Unity",
+    q: "What does the 'Drag' property on a Rigidbody control?",
+    opts: [
+      "How much the object rotates when a torque is applied",
+      "The decay rate of a Rigidbody's linear velocity, simulating air resistance or friction",
+      "Whether gravity affects the object",
+      "The maximum speed the object can reach under physics simulation"
+    ],
+    ans: 1,
+    explain: "Drag defines the decay rate of a Rigidbody's linear velocity — simulating air resistance or friction. Angular Drag applies to rotational velocity."
+  },
+  {
+    category: "Physics in Unity",
+    q: "Which Collider type cannot be scaled independently along each axis and is best for spherical objects?",
+    opts: ["Box Collider", "Sphere Collider", "Capsule Collider", "Mesh Collider"],
+    ans: 1,
+    explain: "The Sphere Collider can only be resized via its Radius property — it cannot be scaled along three axes independently (it can't be flattened into an ellipse)."
+  },
+  {
+    category: "Physics in Unity",
+    q: "What happens when 'Is Trigger' is enabled on a Collider?",
+    opts: [
+      "The Collider is used for triggering events and is ignored by the physics engine for solid collisions",
+      "The Collider becomes visible as a green fence around the object",
+      "The Collider automatically applies forces to overlapping objects",
+      "The Collider only activates after the player presses a button"
+    ],
+    ans: 0,
+    explain: "When Is Trigger is enabled, the Collider detects overlaps and triggers events but is ignored by the physics engine — no physical collision response occurs."
+  },
+  {
+    category: "Physics in Unity",
+    q: "What is the role of a Physics Material in Unity?",
+    opts: [
+      "To define the color and texture of a GameObject",
+      "To set the mass and drag of a Rigidbody",
+      "To determine the friction and bounciness of a Collider",
+      "To assign a layer mask for collision filtering"
+    ],
+    ans: 2,
+    explain: "A Physics Material determines how Colliders interact with each other — specifically controlling friction and bounciness (restitution)."
+  },
+  {
+    category: "Physics in Unity",
+    q: "What is a Hinge Joint best used for in Unity?",
+    opts: [
+      "Permanently fixing two objects together with no movement",
+      "Connecting two Rigidbodies with a spring-like elastic connection",
+      "Constraining one object to orbit another at a fixed distance",
+      "Connecting two Rigidbodies like a door hinge — constraining movement to a rotational axis"
+    ],
+    ans: 3,
+    explain: "The Hinge Joint connects two Rigidbodies and constrains their movement to rotation around an axis — perfect for doors, chains, and pendulums."
+  },
+  {
+    category: "Physics in Unity",
+    q: "What does the FixedUpdate() method do that makes it ideal for physics operations?",
+    opts: [
+      "It runs once at the start of the game, before any frame renders",
+      "It runs in sync with Unity's physics engine at a fixed time step, regardless of frame rate",
+      "It handles all rendering and post-processing calculations",
+      "It executes only when the physics engine detects a collision"
+    ],
+    ans: 1,
+    explain: "FixedUpdate() is frame-rate independent and runs in sync with Unity's physics engine, making it the ideal place to apply physics-based changes like forces."
+  },
+  {
+    category: "Physics in Unity",
+    q: "What is the key difference between 'Continuous' and 'Discrete' collision detection on a Rigidbody?",
+    opts: [
+      "Discrete is more accurate and recommended for all objects; Continuous is only for static objects",
+      "Discrete checks collisions each frame (default, good for normal objects); Continuous uses sweep-based detection to prevent fast-moving objects from passing through others",
+      "Continuous uses GPU acceleration; Discrete uses CPU calculations",
+      "Discrete detects collisions after they happen; Continuous predicts them before they occur using AI"
+    ],
+    ans: 1,
+    explain: "Discrete collision detection is the default for normal collisions. Continuous uses sweep-based detection to prevent tunneling (fast objects passing through other objects without collision being detected)."
+  },
+
+  // ── TOPIC 6: Scripting in Unity ──
+  {
+    category: "Scripting in Unity",
+    q: "What is the primary programming language used for scripting in Unity?",
+    opts: ["Python", "JavaScript", "Lua", "C#"],
+    ans: 3,
+    explain: "Unity uses C# (C Sharp) as its primary scripting language. All Unity scripts inherit from MonoBehaviour."
+  },
+  {
+    category: "Scripting in Unity",
+    q: "What is the purpose of the Start() method in a Unity script?",
+    opts: [
+      "It runs every frame while the script is enabled",
+      "It is called once on the frame the script is enabled, just before Update() is called for the first time",
+      "It handles rendering and GUI events",
+      "It is called whenever the GameObject collides with another object"
+    ],
+    ans: 1,
+    explain: "Start() is called once on the frame when a script is enabled, just before any Update methods are called for the first time. It's used for initialization."
+  },
+  {
+    category: "Scripting in Unity",
+    q: "What is the difference between Update() and LateUpdate() in Unity?",
+    opts: [
+      "Update() runs once at start; LateUpdate() runs every frame",
+      "Update() handles physics; LateUpdate() handles rendering",
+      "Update() runs every frame; LateUpdate() also runs every frame but after all Update() calls have finished",
+      "Update() runs on the main thread; LateUpdate() runs on a background thread"
+    ],
+    ans: 2,
+    explain: "Both run every frame, but LateUpdate() is called after all Update() methods have completed in that frame — useful for camera follow scripts that should react to player movement."
+  },
+  {
+    category: "Scripting in Unity",
+    q: "In the Player Movement script, what does 'Time.deltaTime' do?",
+    opts: [
+      "Returns the current game time in milliseconds since the game started",
+      "Pauses the game for a set number of seconds",
+      "Makes movement frame-rate independent by multiplying speed by the time elapsed since the last frame",
+      "Counts down to zero for use in countdown timers"
+    ],
+    ans: 2,
+    explain: "Time.deltaTime is the time in seconds since the last frame. Multiplying movement by it ensures consistent speed regardless of frame rate — this is frame-rate independent movement."
+  },
+  {
+    category: "Scripting in Unity",
+    q: "What method is used to load a new scene in Unity via script?",
+    opts: [
+      "Application.LoadLevel(sceneName)",
+      "GameManager.ChangeScene(sceneName)",
+      "UnityEngine.Scene.Open(sceneName)",
+      "SceneManager.LoadScene(sceneName)"
+    ],
+    ans: 3,
+    explain: "SceneManager.LoadScene(sceneName) is the correct method, using the UnityEngine.SceneManagement namespace. The older Application.LoadLevel() is deprecated."
+  },
+  {
+    category: "Scripting in Unity",
+    q: "In the Jump Script example, which method detects when the player lands on the ground?",
+    opts: [
+      "OnTriggerEnter(Collider other)",
+      "OnMouseDown()",
+      "OnCollisionEnter(Collision collision)",
+      "OnGroundHit()"
+    ],
+    ans: 2,
+    explain: "OnCollisionEnter(Collision collision) is called when the Rigidbody begins touching another Collider. The script uses CompareTag('Ground') to verify the ground was hit and resets isGrounded."
+  },
+  {
+    category: "Scripting in Unity",
+    q: "What is the difference between a public and a private variable in a Unity script?",
+    opts: [
+      "Public variables are faster to access; private variables are slower",
+      "Public variables are visible and editable in the Inspector; private variables are hidden from the Inspector",
+      "Public variables persist between scenes; private variables reset each scene",
+      "Public variables are shared across all scripts; private variables are local to the method"
+    ],
+    ans: 1,
+    explain: "Public variables appear in the Unity Inspector and can be set by designers without editing code. Private variables are only accessible within the script class."
+  }
+,
+// ── TOPIC 7: Unity Editor & Hub ──
+  {
+    category: "Unity Editor & Hub",
+    q: "What best describes Play Mode state in the Unity Editor environment?",
+    opts: [
+      "Cloud deployment check",
+      "Script compilation phase",
+      "Permanent build execution",
+      "Asset serialization period",
+      "Temporary logic simulation"
+    ],
+    ans: 4,
+    explain: "Play Mode is a temporary logic simulation inside the Unity Editor. Changes made during Play Mode are not saved — it's used to test gameplay without building the project."
+  },
+  {
+    category: "Unity Editor & Hub",
+    q: "What is the primary utility of the Learn tab within the Unity Hub?",
+    opts: [
+      "Tracking project bugs",
+      "Purchasing assets",
+      "Editing project code",
+      "Managing SDK installs",
+      "Accessing tutorials"
+    ],
+    ans: 4,
+    explain: "The Learn tab in Unity Hub provides access to tutorials, sample projects, and learning resources to help developers get started with Unity."
+  },
+  {
+    category: "Unity Editor & Hub",
+    q: "Match the Toolbar section with the controls it provides: Transform Tools",
+    opts: [
+      "The center buttons used to Play, Pause, and Step through a running scene",
+      "Buttons on the right for managing Cloud Services and user authentication",
+      "Buttons on the left for manipulating the position, rotation, and scale of objects",
+      "Dropdown menus for switching between 2D and 3D view modes",
+      "Sliders for adjusting scene lighting and shadow quality"
+    ],
+    ans: 2,
+    explain: "Transform Tools are the buttons on the left side of the Toolbar used to manipulate position, rotation, and scale of objects in the scene."
+  },
+  {
+    category: "Unity Editor & Hub",
+    q: "Match the Toolbar section: Playback Controls",
+    opts: [
+      "Buttons on the left for manipulating the position, rotation, and scale of objects",
+      "Buttons on the right for managing Cloud Services and user authentication",
+      "Dropdown menus for switching layout views",
+      "The center buttons used to Play, Pause, and Step through a running scene",
+      "Keyboard shortcuts for undo and redo actions"
+    ],
+    ans: 3,
+    explain: "Playback Controls are the center buttons in the Toolbar — Play, Pause, and Step — used to control Play Mode simulation of the scene."
+  },
+  {
+    category: "Unity Editor & Hub",
+    q: "Match the Toolbar section: Account/Services",
+    opts: [
+      "The center buttons used to Play, Pause, and Step through a running scene",
+      "Buttons on the right for managing Cloud Services and user authentication",
+      "Buttons on the left for manipulating position, rotation, and scale",
+      "Panels for configuring project build settings",
+      "Options for enabling or disabling Unity analytics"
+    ],
+    ans: 1,
+    explain: "Account/Services are the buttons on the right side of the Toolbar for managing Cloud Services and user authentication."
+  },
+
+  // ── TOPIC 8: GameObjects & Components (Advanced) ──
+  {
+    category: "GameObjects & Components",
+    q: "What are the fundamental characteristics of a GameObject? (Select all that apply)",
+    opts: [
+      "It serves as a container for components that define functionality",
+      "It automatically contains a Mesh Renderer upon creation",
+      "It is a physical file saved with a .fbx extension",
+      "It must be written in C Sharp to exist in the Hierarchy",
+      "It acts as a base class for all entities in a Unity Scene"
+    ],
+    ans: 0,
+    explain: "A GameObject is fundamentally a container for components that define its functionality. Every entity in a Unity Scene is a GameObject — it has no functionality on its own until components are added. (Options a and e are both correct; a is the primary characteristic.)"
+  },
+  {
+    category: "GameObjects & Components",
+    q: "In Unity's Component-Based Architecture, how is behavior typically added to an object? (Select all that apply)",
+    opts: [
+      "By using traditional class inheritance to create Player classes",
+      "By editing the Unity Engine's source code in C++",
+      "By attaching multiple specialized components to a single GameObject",
+      "By creating custom C Sharp scripts that inherit from MonoBehaviour",
+      "By changing the name of the object in the Hierarchy"
+    ],
+    ans: 2,
+    explain: "In Unity's component-based system, behavior is added by attaching specialized components (c) and by writing custom C# scripts that inherit from MonoBehaviour (d). Both c and d are correct."
+  },
+  {
+    category: "Scripting in Unity",
+    q: "What does 'Input.GetKeyDown()' detect compared to 'Input.GetKey()'?",
+    opts: [
+      "GetKeyDown is true only for the single frame when the key is first pressed",
+      "GetKeyDown only works with controller buttons while GetKey is for keys",
+      "GetKey is faster to process and should be used for all gameplay input",
+      "GetKeyDown is used for movement while GetKey is used for jumping logic",
+      "GetKey remains true for as long as the user continues to hold the key down"
+    ],
+    ans: 0,
+    explain: "Input.GetKeyDown() returns true only on the single frame when a key is first pressed. Input.GetKey() returns true every frame the key is held down."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What are 'Materials' in Unity? (Select all that apply)",
+    opts: [
+      "A list of items found in the project's Assets folder",
+      "The raw C++ code used to build the Unity engine",
+      "Assets that define how a surface should be rendered",
+      "Physical components that give objects weight and mass",
+      "Containers for shaders and their specific property values"
+    ],
+    ans: 2,
+    explain: "Materials in Unity are assets that define how a surface should be rendered (c), and they act as containers for shaders and their property values such as color, texture, and metallic settings (e). Both c and e are correct."
+  },
+  {
+    category: "Physics in Unity",
+    q: "Which component is required to make a GameObject react to the built-in physics engine?",
+    opts: [
+      "Rigidbody",
+      "Constant Force",
+      "Character Controller",
+      "Mesh Filter",
+      "Physics Material"
+    ],
+    ans: 0,
+    explain: "The Rigidbody component is what enables a GameObject to be controlled by Unity's physics engine, allowing it to respond to gravity, forces, and collisions."
+  },
+
+  // ── TOPIC 9: Render Pipelines & Advanced Graphics ──
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Match the render pipeline: High Definition Render Pipeline (HDRP)",
+    opts: [
+      "Optimized for performance across various hardware like mobile and low-end devices",
+      "The older, legacy system still used for simple projects and older tutorials",
+      "Designed for high-end graphics targeting modern consoles and powerful GPUs",
+      "A scripting-only pipeline with no default shaders",
+      "Used exclusively for 2D games and UI rendering"
+    ],
+    ans: 2,
+    explain: "HDRP is designed for high-end graphics targeting modern consoles and powerful GPUs, supporting advanced lighting, reflections, and visual effects."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Match the render pipeline: Universal Render Pipeline (URP)",
+    opts: [
+      "Designed for high-end graphics targeting modern consoles and powerful GPUs",
+      "Optimized for performance across various hardware like mobile and low-end devices",
+      "The older, legacy system still used for simple projects and older tutorials",
+      "A pipeline only available in Unity Pro",
+      "Used exclusively for VR and AR projects"
+    ],
+    ans: 1,
+    explain: "URP is optimized for performance across various hardware including mobile, low-end, and mid-range devices while still offering improved visuals over the Built-in pipeline."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Match the render pipeline: Built-in Render Pipeline",
+    opts: [
+      "Optimized for performance across various hardware like mobile and low-end devices",
+      "Designed for high-end graphics targeting modern consoles and powerful GPUs",
+      "Used exclusively for 2D sprite-based games",
+      "The older, legacy system that is still used for simple projects and older tutorials",
+      "A pipeline that requires custom shader graph nodes to function"
+    ],
+    ans: 3,
+    explain: "The Built-in Render Pipeline is Unity's original, legacy rendering system. It is still used for simple projects and older tutorials but lacks the performance and flexibility of URP and HDRP."
+  },
+  {
+    category: "Physics in Unity",
+    q: "What describes the Continuous collision detection mode? (Select all that apply)",
+    opts: [
+      "It makes the physics engine run at 1000 FPS",
+      "It is only available for static GameObjects",
+      "It is used to prevent fast-moving objects from passing through thin walls",
+      "It performs extra sweep calculations between frames",
+      "It disables the gravity for the object"
+    ],
+    ans: 2,
+    explain: "Continuous collision detection prevents fast-moving objects from tunneling through thin geometry (c) by performing extra sweep calculations between frames (d). Both c and d are correct."
+  },
+  {
+    category: "Physics in Unity",
+    q: "To apply a sudden force that accounts for mass, which ForceMode is best for a jump?",
+    opts: [
+      "Force",
+      "Smooth",
+      "Impulse",
+      "VelocityChange",
+      "Acceleration"
+    ],
+    ans: 2,
+    explain: "ForceMode.Impulse applies an instant force that takes the Rigidbody's mass into account — ideal for a jump where you want a single sudden burst of force that feels physically realistic."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "What does the Smoothness slider in the Standard Shader define?",
+    opts: [
+      "The number of polygons in the 3D mesh",
+      "The intensity of the object's shadows",
+      "How sharp or blurry surface reflections appear (micro-surface roughness)",
+      "The degree of transparency of the material",
+      "The speed at which textures animate across the surface"
+    ],
+    ans: 2,
+    explain: "The Smoothness slider controls micro-surface roughness — a high value produces sharp, mirror-like reflections, while a low value produces diffuse, rough-looking surfaces."
+  },
+
+  // ── TOPIC 10: Camera Composition ──
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Match the camera property — Target Texture:",
+    opts: [
+      "Controls the portion of the screen the camera renders into",
+      "Determines which camera renders on top when multiple cameras overlap",
+      "Redirects the camera's output into a texture rather than the computer screen",
+      "Sets the maximum render distance of the camera",
+      "Defines the camera's field of view in degrees"
+    ],
+    ans: 2,
+    explain: "Target Texture redirects the camera's output to a Render Texture asset instead of the screen — useful for minimap displays, security cameras, and portals."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Match the camera property — Viewport Rect:",
+    opts: [
+      "Redirects the camera's output into a texture rather than the computer screen",
+      "Determines which camera renders on top when multiple cameras overlap",
+      "Controls the portion of the screen the camera renders into, enabling split-screen effects",
+      "Sets the far clipping plane distance",
+      "Defines whether the camera renders in perspective or orthographic mode"
+    ],
+    ans: 2,
+    explain: "Viewport Rect defines the portion of the screen the camera's view is drawn to using normalized coordinates (0–1). It enables effects like split-screen or picture-in-picture."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Match the camera property — Depth:",
+    opts: [
+      "Redirects the camera's output into a texture rather than the computer screen",
+      "Controls the portion of the screen the camera renders into",
+      "Sets the far clipping plane distance in world units",
+      "Determines the draw order when multiple cameras are active — higher depth renders on top",
+      "Defines the camera sensor size in physical camera mode"
+    ],
+    ans: 3,
+    explain: "The Depth property controls the draw order of cameras. A camera with a higher Depth value renders on top of cameras with lower Depth values."
+  },
+  {
+    category: "Graphics: Lighting, Cameras & Materials",
+    q: "Which techniques are used for camera follow behavior in Unity? (Select all that apply)",
+    opts: [
+      "Deleting the camera and recreating it every frame at a new spot",
+      "Attaching a Rigidbody to the camera to pull it with a rope",
+      "Creating a path of 3D cubes for the camera to bounce off of",
+      "Simple parenting where the camera is a child of the target object",
+      "Scripted follow using Lerp or SmoothDamp for smoother movement"
+    ],
+    ans: 3,
+    explain: "Two common techniques for camera follow in Unity are simple parenting (d) — making the camera a child of the target so it moves with it — and scripted follow (e) using Vector3.Lerp or SmoothDamp in LateUpdate for smooth, lag-based following."
+  }
+];
+
+let currentQ = 0;
+let score = 0;
+let wrongs = 0;
+let answered = false;
+
+function startQuiz() {
+  document.getElementById('intro-screen').classList.add('hidden');
+  setTimeout(() => {
+    document.getElementById('intro-screen').style.display = 'none';
+    document.getElementById('quiz-app').style.display = 'block';
+    renderQuestion();
+  }, 800);
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[currentQ];
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+
+  document.getElementById('q-number').textContent = `QUESTION ${String(currentQ+1).padStart(2,'0')} / ${questions.length}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('category-badge').textContent = `// ${q.category} //`;
+  document.getElementById('hud-q').textContent = currentQ + 1;
+
+  const pct = Math.round((currentQ / questions.length) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = `Question ${currentQ+1} of ${questions.length}`;
+  document.getElementById('prog-pct').textContent = pct + '%';
+
+  const optContainer = document.getElementById('options');
+  optContainer.innerHTML = '';
+
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(i, btn);
+    optContainer.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback-box';
+  fb.style.display = 'none';
+  fb.textContent = '';
+
+  document.getElementById('next-btn').classList.remove('visible');
+
+  // Card animation reset
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  card.offsetHeight; // reflow
+  card.style.animation = 'card-in 0.4s ease';
+}
+
+function selectAnswer(idx, clickedBtn) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[currentQ];
+  const allBtns = document.querySelectorAll('.opt-btn');
+
+  allBtns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+
+  if (idx === q.ans) {
+    score++;
+    clickedBtn.classList.add('correct');
+    fb.className = 'feedback-box correct-fb';
+    fb.innerHTML = `✔ Correct! ${q.explain}`;
+    document.getElementById('hud-score').textContent = score;
+  } else {
+    wrongs++;
+    clickedBtn.classList.add('wrong');
+    allBtns[q.ans].classList.add('reveal');
+    fb.className = 'feedback-box wrong-fb';
+    fb.innerHTML = `✘ Incorrect. ${q.explain}`;
+    document.getElementById('hud-wrong').textContent = wrongs;
+  }
+
+  document.getElementById('next-btn').classList.add('visible');
+
+  // Update next button text for last question
+  if (currentQ === questions.length - 1) {
+    document.getElementById('next-btn').textContent = 'VIEW RESULTS ✦';
+  } else {
+    document.getElementById('next-btn').textContent = 'NEXT QUESTION →';
+  }
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= questions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz-app').style.display = 'none';
+  const rs = document.getElementById('results-screen');
+  rs.style.display = 'block';
+
+  const pct = Math.round((score / questions.length) * 100);
+
+  // Rank
+  let rank, title, color;
+  if (pct >= 90) { rank = '🏆 Unity Master Developer'; color = '#ffd700'; }
+  else if (pct >= 75) { rank = '⚡ Senior Game Developer'; color = '#00f5ff'; }
+  else if (pct >= 60) { rank = '🎮 Junior Game Developer'; color = '#7b2fff'; }
+  else if (pct >= 40) { rank = '🔧 Unity Apprentice'; color = '#ff9500'; }
+  else { rank = '📚 Student — Keep Studying!'; color = '#ff2d78'; }
+
+  const titles = [
+    pct >= 90 ? 'OUTSTANDING!' : pct >= 75 ? 'GREAT JOB!' : pct >= 60 ? 'GOOD EFFORT!' : pct >= 40 ? 'KEEP GOING!' : 'MORE PRACTICE NEEDED'
+  ];
+
+  document.getElementById('result-title').textContent = titles[0];
+  document.getElementById('result-sub').textContent = `You answered ${score} out of ${questions.length} questions correctly.`;
+  document.getElementById('res-correct').textContent = score;
+  document.getElementById('res-wrong').textContent = wrongs;
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('ring-pct').textContent = pct + '%';
+  document.getElementById('ring-pct').style.color = color;
+  document.getElementById('rank-name').textContent = rank;
+
+  // Ring animation
+  const circumference = 2 * Math.PI * 80; // 502.65
+  const ringFill = document.getElementById('ring-fill');
+  const gradient = pct >= 75 ? 'url(#grad-good)' : pct >= 40 ? 'url(#grad-mid)' : '#ff1744';
+
+  // Add gradient defs to SVG
+  const svg = ringFill.closest('svg');
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="grad-good" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#00f5ff"/>
+        <stop offset="100%" style="stop-color:#00e676"/>
+      </linearGradient>
+      <linearGradient id="grad-mid" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#ffd700"/>
+        <stop offset="100%" style="stop-color:#ff9500"/>
+      </linearGradient>
+    </defs>
+    <circle class="ring-bg" cx="90" cy="90" r="80" fill="none" stroke="var(--panel2)" stroke-width="12"/>
+    <circle class="ring-fill" id="ring-fill-anim" cx="90" cy="90" r="80" fill="none" stroke-width="12" stroke-linecap="round"
+      stroke="${gradient}" stroke-dasharray="${circumference}" stroke-dashoffset="${circumference}"
+      style="transition:stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1)"/>
+  `;
+
+  setTimeout(() => {
+    const offset = circumference - (pct / 100) * circumference;
+    document.getElementById('ring-fill-anim').style.strokeDashoffset = offset;
+  }, 100);
+}
+
+function restartQuiz() {
+  currentQ = 0; score = 0; wrongs = 0; answered = false;
+  document.getElementById('hud-score').textContent = 0;
+  document.getElementById('hud-wrong').textContent = 0;
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('quiz-app').style.display = 'block';
+  renderQuestion();
+}
+</script>
+</body>
+</html>
